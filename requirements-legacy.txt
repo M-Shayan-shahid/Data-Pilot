@@ -1,0 +1,5 @@
+# Optional legacy Streamlit UI. The primary interface is the Next.js app.
+#   pip install -r requirements-legacy.txt
+#   streamlit run app.py
+-r requirements.txt
+streamlit==1.68.0

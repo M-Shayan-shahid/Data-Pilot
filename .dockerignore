@@ -1,0 +1,40 @@
+# Keep the build context small and free of secrets / local state.
+
+# Python
+venv/
+.venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Local runtime artefacts (recreated inside the container)
+analyst.db
+analyst.db-*
+charts/
+data/
+*.log
+
+# Frontend dependencies / build output (rebuilt inside the image)
+web/node_modules/
+web/.next/
+web/out/
+web/.env.local
+web/.env.local.example
+
+# Secrets
+.env
+.env.local
+
+# Repo / docs / tooling
+.git/
+.gitignore
+.vscode/
+.idea/
+docs/
+tests/
+deploy/
+PROJECT.md
+DEPLOY.md
+README.md

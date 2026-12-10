@@ -1,0 +1,21 @@
+# Render Blueprint — deploys the whole app (API + UI) as one free Docker service.
+# https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: data-pilot
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: SERVE_WEB
+        value: "1"
+      - key: MPLBACKEND
+        value: Agg
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      # Set this in the Render dashboard (Environment → Secret File/Vars).
+      - key: GROQ_API_KEY
+        sync: false

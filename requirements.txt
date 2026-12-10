@@ -1,0 +1,18 @@
+# Pinned to the versions this app was built and tested with.
+# Install with:  python -m venv venv  &&  venv\Scripts\pip install -r requirements.txt
+# The Next.js UI lives in ./web (npm install && npm run dev).
+fastapi==0.166.0
+uvicorn[standard]==0.55.0
+python-multipart==0.0.20
+langgraph==1.2.25
+langchain-core==1.9.1
+langchain-groq==1.2.1
+groq==1.7.0
+pandas==3.1.2
+numpy==2.5.5
+matplotlib==3.11.2
+pydantic==2.14.4
+python-dotenv==1.2.4
+
+# Development / tests only
+pytest==9.2.0

@@ -1,0 +1,198 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #f4f5f7;
+  --bg-deep: #edeff2;
+  --surface: #ffffff;
+  --panel: #f1f2f4;
+  --panel-hover: #e6e8ec;
+  --accent: #3a3466;
+  --accent-soft: #2b2651;
+  --plum: #8b5e76;
+  --mist: #191825;
+  --muted: #6c6c7e;
+  --line: #dee1e6;
+  --line-soft: #edeff3;
+  --danger: #b2443c;
+  --warning: #a2721a;
+  --success: #2f7f5f;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--mist);
+}
+
+body {
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(1200px 560px at 6% -18%, rgba(58, 52, 102, 0.07), transparent 62%),
+    radial-gradient(900px 520px at 104% 4%, rgba(139, 94, 118, 0.06), transparent 60%);
+  background-attachment: fixed;
+}
+
+::selection {
+  background: rgba(58, 52, 102, 0.16);
+  color: #191825;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #d3d7de;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #b6bcc7;
+  background-clip: padding-box;
+}
+
+@layer base {
+  h1, h2, h3, h4 {
+    font-family: var(--font-sans), "Segoe UI", system-ui, sans-serif;
+    font-weight: 700;
+    letter-spacing: -0.022em;
+    text-wrap: balance;
+  }
+}
+
+@layer components {
+  .panel {
+    @apply rounded-2xl border border-lineSoft bg-surface shadow-panel;
+  }
+  .panel-muted {
+    @apply rounded-xl border border-lineSoft bg-[#F8F9FB];
+  }
+  .glass {
+    @apply border border-lineSoft/80 bg-surface/70 backdrop-blur-xl;
+  }
+
+  .btn {
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition duration-200 ease-out disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply btn bg-accent-gradient text-white shadow-glow hover:brightness-110 active:scale-[0.98];
+  }
+  .btn-secondary {
+    @apply btn border border-line bg-surface text-mist hover:border-accent/40 hover:bg-[#F8F9FB] active:scale-[0.98];
+  }
+  .btn-ghost {
+    @apply btn font-medium text-[#5B5B6B] hover:bg-panel hover:text-mist active:scale-[0.98];
+  }
+  .btn-danger {
+    @apply btn border border-danger/30 text-danger hover:bg-danger/10 active:scale-[0.98];
+  }
+  .input {
+    @apply w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-mist placeholder:text-[#9A9AA8] outline-none transition focus:border-accent/60 focus:ring-4 focus:ring-accent/10;
+  }
+  .label {
+    @apply mb-1.5 block text-[10.5px] font-semibold uppercase tracking-[0.16em] text-muted;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-accent/15 bg-accent/[0.07] px-2.5 py-0.5 text-[11px] font-semibold text-accentSoft;
+  }
+  .kpi-value {
+    @apply font-mono text-[1.85rem] font-semibold leading-none tracking-tight text-mist;
+    font-variant-numeric: tabular-nums;
+  }
+  .nav-item {
+    @apply relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-[#5B5B6B] transition duration-200 hover:bg-surface hover:text-mist;
+  }
+  .nav-item-active {
+    @apply bg-surface text-mist shadow-[0_1px_2px_rgba(25,24,37,0.06)] ring-1 ring-lineSoft;
+  }
+  .nav-item-active::before {
+    content: "";
+    @apply absolute left-0 top-1/2 h-6 w-[3px] -translate-y-1/2 rounded-full bg-accent-gradient;
+  }
+  .card-hover {
+    @apply transition duration-300 ease-out hover:-translate-y-0.5 hover:border-line hover:shadow-lift;
+  }
+  .skeleton {
+    @apply rounded-lg bg-[linear-gradient(90deg,#F1F2F4_25%,#E6E8EC_37%,#F1F2F4_63%)] bg-[length:200%_100%] animate-shimmer;
+  }
+  .divider {
+    @apply border-t border-lineSoft;
+  }
+  .stat-tile {
+    @apply relative overflow-hidden rounded-xl border border-lineSoft bg-[#F8F9FB] p-4;
+  }
+  .table-head {
+    @apply bg-[#F1F2F4] text-[10.5px] font-semibold uppercase tracking-[0.12em] text-muted;
+  }
+}
+
+/* Markdown answer styling */
+.markdown-body p { margin: 0.5rem 0; }
+.markdown-body p:first-child { margin-top: 0; }
+.markdown-body p:last-child { margin-bottom: 0; }
+.markdown-body ul, .markdown-body ol { margin: 0.5rem 0; padding-left: 1.25rem; }
+.markdown-body ul { list-style: disc; }
+.markdown-body ol { list-style: decimal; }
+.markdown-body li { margin: 0.2rem 0; }
+.markdown-body strong { color: #191825; font-weight: 700; }
+.markdown-body a { color: #3a3466; text-decoration: underline; text-underline-offset: 2px; }
+.markdown-body code {
+  background: #f1f2f4;
+  border: 1px solid #e3e6eb;
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.35rem;
+  font-size: 0.85em;
+  font-family: var(--font-mono), ui-monospace, monospace;
+}
+.markdown-body pre {
+  background: #f8f9fb;
+  border: 1px solid #e3e6eb;
+  border-radius: 0.75rem;
+  padding: 0.85rem 1rem;
+  overflow-x: auto;
+  margin: 0.75rem 0;
+}
+.markdown-body pre code { background: transparent; border: 0; padding: 0; }
+.markdown-body h1, .markdown-body h2, .markdown-body h3 {
+  color: #191825;
+  margin: 0.75rem 0 0.35rem;
+  font-weight: 700;
+}
+.markdown-body table { width: 100%; border-collapse: collapse; margin: 0.75rem 0; font-size: 0.875rem; }
+.markdown-body th, .markdown-body td { border: 1px solid #e3e6eb; padding: 0.45rem 0.6rem; text-align: left; }
+.markdown-body th { background: #f1f2f4; color: #191825; font-weight: 600; }
+
+/* Staggered reveal helper */
+.stagger > * { animation: fade-up 0.55s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.stagger > *:nth-child(1) { animation-delay: 0.02s; }
+.stagger > *:nth-child(2) { animation-delay: 0.07s; }
+.stagger > *:nth-child(3) { animation-delay: 0.12s; }
+.stagger > *:nth-child(4) { animation-delay: 0.17s; }
+.stagger > *:nth-child(5) { animation-delay: 0.22s; }
+.stagger > *:nth-child(6) { animation-delay: 0.27s; }
+.stagger > *:nth-child(7) { animation-delay: 0.32s; }
+.stagger > *:nth-child(8) { animation-delay: 0.37s; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
