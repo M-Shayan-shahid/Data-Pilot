@@ -1,5 +1,9 @@
 # Deploying Data Pilot for free
 
+> **Live now:** <https://data-pilot-production.up.railway.app>
+> Railway project `angelic-solace` → service `data-pilot` (free plan, no card).
+> Repo: <https://github.com/M-Shayan-shahid/Data-Pilot>
+
 Data Pilot ships as **one Docker container**: FastAPI serves both the API and the compiled
 Next.js UI. One URL, no CORS wiring, no two servers to babysit.
 
