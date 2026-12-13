@@ -30,6 +30,7 @@ $rootFiles = @(
     ".dockerignore",
     "requirements-deploy.txt",
     "agents.py",
+    "auth.py",
     "cleaning.py",
     "generate_data.py",
     "graph.py",

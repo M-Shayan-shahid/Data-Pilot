@@ -48,7 +48,7 @@ COPY requirements-deploy.txt ./
 RUN pip install --no-cache-dir -r requirements-deploy.txt
 
 # Backend modules + bundled sample dataset.
-COPY agents.py cleaning.py generate_data.py graph.py storage.py tools.py tools_general.py ./
+COPY agents.py auth.py cleaning.py generate_data.py graph.py storage.py tools.py tools_general.py ./
 COPY sales.csv ./
 COPY api ./api
 
