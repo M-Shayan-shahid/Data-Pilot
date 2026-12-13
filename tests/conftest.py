@@ -18,7 +18,31 @@ def temp_db(tmp_path, monkeypatch):
     db_file = tmp_path / "test.db"
     monkeypatch.setattr(storage, "DB_PATH", str(db_file))
     storage.init_db()
+
+    # These module-level caches are keyed by dataset id, which restarts at 1 in
+    # every test database. Clear them so one test can never see another's frames.
+    from api import core
+
+    core._frames.clear()
+    core._graphs.clear()
+    core._dashboard_cache.clear()
     return str(db_file)
+
+
+@pytest.fixture()
+def owner(temp_db):
+    """A registered account; storage calls are scoped to its id."""
+    import auth
+
+    return auth.create_user("owner@example.com", "Owner", "password123")
+
+
+@pytest.fixture()
+def other_user(temp_db):
+    """A second account, used to prove data is not shared between users."""
+    import auth
+
+    return auth.create_user("other@example.com", "Other", "password123")
 
 
 @pytest.fixture()

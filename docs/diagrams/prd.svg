@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 980" width="1600" height="980" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-labelledby="title desc">
+  <title id="title">Data Pilot - Product Requirements Document (PRD)</title>
+  <desc id="desc">Visual PRD for Data Pilot showing vision, target users, core use cases, functional requirements, non-functional requirements, constraints, and success metrics.</desc>
+  <defs>
+    <style>
+      .bg { fill:#F4F5F7; }
+      .title { font-size:30px; font-weight:700; fill:#191825; }
+      .sub { font-size:15px; fill:#6C6C7E; }
+      .panel { fill:#FFFFFF; stroke:#DEE1E6; stroke-width:1.2; }
+      .panelSoft { fill:#FBFBFC; stroke:#DEE1E6; stroke-width:1.2; }
+      .h2 { font-size:17px; font-weight:700; fill:#191825; }
+      .h3 { font-size:13px; font-weight:700; fill:#3A3466; }
+      .body { font-size:12.5px; fill:#3F3A45; }
+      .muted { font-size:12px; fill:#6C6C7E; }
+      .small { font-size:11.5px; fill:#5D596A; }
+      .tag { font-size:10.5px; font-weight:700; fill:#3A3466; }
+      .pill { fill:#F3F1F8; stroke:#D8D2E8; stroke-width:1; }
+      .pillGreen { fill:#EEF7F2; stroke:#CFE2D7; stroke-width:1; }
+      .pillAmber { fill:#FBF5E6; stroke:#ECDDAA; stroke-width:1; }
+      .pillRose { fill:#F8F0F3; stroke:#E4D2DA; stroke-width:1; }
+      .k { font-weight:700; fill:#2E2A35; }
+      .accent { fill:#3A3466; }
+      .line { stroke:#E5E7EB; stroke-width:1; }
+      .bullet { fill:#3A3466; }
+      .num { font-size:11px; font-weight:700; fill:#FFFFFF; }
+    </style>
+    <linearGradient id="accentGrad" x1="0" x2="1">
+      <stop offset="0%" stop-color="#3A3466"/>
+      <stop offset="100%" stop-color="#6A62A8"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1600" height="980" class="bg"/>
+  <text x="60" y="52" class="title">Data Pilot - Product Requirements Document (PRD)</text>
+  <text x="60" y="78" class="sub">Local-first AI CSV analyst • Next.js + FastAPI + LangGraph + SQLite + Groq • Version: current codebase</text>
+
+  <!-- Top tags -->
+  <rect x="1185" y="32" width="110" height="28" rx="14" class="pillGreen"/><text x="1240" y="50" text-anchor="middle" class="tag" fill="#2F7F5F">MVP / Local-first</text>
+  <rect x="1305" y="32" width="110" height="28" rx="14" class="pill"/><text x="1360" y="50" text-anchor="middle" class="tag">Single-user</text>
+  <rect x="1425" y="32" width="115" height="28" rx="14" class="pillAmber"/><text x="1482" y="50" text-anchor="middle" class="tag" fill="#A2721A">Groq-powered chat</text>
+
+  <!-- Vision / Problem -->
+  <rect x="60" y="110" width="470" height="170" rx="20" class="panel"/>
+  <rect x="60" y="110" width="470" height="48" rx="20" fill="#F7F7FA"/>
+  <rect x="60" y="142" width="470" height="16" fill="#F7F7FA"/>
+  <line x1="60" y1="158" x2="530" y2="158" class="line"/>
+  <text x="85" y="140" class="h2">1. Vision &amp; Problem</text>
+  <text x="85" y="188" class="body"><tspan class="k">Vision:</tspan> Make CSV analysis accessible through a calm, trustworthy</text>
+  <text x="85" y="208" class="body">analytics cockpit where users ask questions, visualize data, and clean</text>
+  <text x="85" y="228" class="body">datasets safely without writing code.</text>
+  <text x="85" y="255" class="body"><tspan class="k">Problem:</tspan> Non-technical users struggle with SQL/Python/Excel for quick</text>
+  <text x="85" y="275" class="body">insights, charting, and safe data cleanup.</text>
+
+  <!-- Target users -->
+  <rect x="550" y="110" width="470" height="170" rx="20" class="panel"/>
+  <rect x="550" y="110" width="470" height="48" rx="20" fill="#F7F7FA"/>
+  <rect x="550" y="142" width="470" height="16" fill="#F7F7FA"/>
+  <line x1="550" y1="158" x2="1020" y2="158" class="line"/>
+  <text x="575" y="140" class="h2">2. Target Users</text>
+  <circle cx="592" cy="190" r="4" class="bullet"/><text x="606" y="194" class="body"><tspan class="k">Business / operator:</tspan> quick answers from CSV exports.</text>
+  <circle cx="592" cy="220" r="4" class="bullet"/><text x="606" y="224" class="body"><tspan class="k">Analyst:</tspan> fast profiling, cleaning, and chart generation.</text>
+  <circle cx="592" cy="250" r="4" class="bullet"/><text x="606" y="254" class="body"><tspan class="k">Student / reviewer:</tspan> explore datasets conversationally.</text>
+  <text x="575" y="278" class="muted">Primary context: local desktop/browser, single user, CSV-based workflows.</text>
+
+  <!-- Scope -->
+  <rect x="1040" y="110" width="500" height="170" rx="20" class="panel"/>
+  <rect x="1040" y="110" width="500" height="48" rx="20" fill="#F7F7FA"/>
+  <rect x="1040" y="142" width="500" height="16" fill="#F7F7FA"/>
+  <line x1="1040" y1="158" x2="1540" y2="158" class="line"/>
+  <text x="1065" y="140" class="h2">3. Scope (MVP)</text>
+  <rect x="1065" y="175" width="62" height="22" rx="11" class="pillGreen"/><text x="1096" y="190" text-anchor="middle" class="tag" fill="#2F7F5F">In scope</text>
+  <text x="1138" y="190" class="small">CSV upload, chat Q&amp;A, charts, dashboard, cleaning, local history.</text>
+  <rect x="1065" y="208" width="74" height="22" rx="11" class="pillRose"/><text x="1102" y="223" text-anchor="middle" class="tag" fill="#8B5E76">Out of scope</text>
+  <text x="1150" y="223" class="small">Auth/multi-user, cloud sync, SQL joins, streaming, job queue.</text>
+  <line x1="1065" y="242" x2="1515" y2="242" class="line"/>
+  <text x="1065" y="264" class="muted"><tspan class="k">Platform:</tspan> Web app (Next.js) + local API (FastAPI) + local SQLite.</text>
+
+  <!-- Core use cases -->
+  <rect x="60" y="300" width="470" height="280" rx="20" class="panel"/>
+  <rect x="60" y="300" width="470" height="48" rx="20" fill="#F7F7FA"/>
+  <rect x="60" y="332" width="470" height="16" fill="#F7F7FA"/>
+  <line x1="60" y1="348" x2="530" y2="348" class="line"/>
+  <text x="85" y="330" class="h2">4. Core Use Cases</text>
+
+  <g>
+    <circle cx="95" cy="382" r="12" fill="#EEEAF6" stroke="#D3CBE8"/><text x="95" y="386" text-anchor="middle" class="num" fill="#3A3466">1</text>
+    <text x="118" y="386" class="body"><tspan class="k">Upload &amp; detect:</tspan> load CSV, auto-detect sales/general schema.</text>
+
+    <circle cx="95" cy="418" r="12" fill="#EEEAF6" stroke="#D3CBE8"/><text x="95" y="422" text-anchor="middle" class="num" fill="#3A3466">2</text>
+    <text x="118" y="422" class="body"><tspan class="k">Ask questions:</tspan> natural-language chat with grounded answers.</text>
+
+    <circle cx="95" cy="454" r="12" fill="#EEEAF6" stroke="#D3CBE8"/><text x="95" y="458" text-anchor="middle" class="num" fill="#3A3466">3</text>
+    <text x="118" y="458" class="body"><tspan class="k">Visualize:</tspan> auto-generate charts/dashboard, zoom/download PNG.</text>
+
+    <circle cx="95" cy="490" r="12" fill="#EEEAF6" stroke="#D3CBE8"/><text x="95" y="494" text-anchor="middle" class="num" fill="#3A3466">4</text>
+    <text x="118" y="494" class="body"><tspan class="k">Clean data:</tspan> profile issues, preview fixes, apply as new version.</text>
+
+    <circle cx="95" cy="526" r="12" fill="#EEEAF6" stroke="#D3CBE8"/><text x="95" y="530" text-anchor="middle" class="num" fill="#3A3466">5</text>
+    <text x="118" y="530" class="body"><tspan class="k">Resume work:</tspan> reopen saved datasets, chats, and dashboards.</text>
+  </g>
+
+  <rect x="85" y="548" width="420" height="1" fill="#EAECEF"/>
+  <text x="85" y="572" class="muted"><tspan class="k">Primary output:</tspan> Markdown answer + chart(s) + saved local history.</text>
+
+  <!-- Functional requirements -->
+  <rect x="550" y="300" width="570" height="560" rx="20" class="panel"/>
+  <rect x="550" y="300" width="570" height="48" rx="20" fill="#F7F7FA"/>
+  <rect x="550" y="332" width="570" height="16" fill="#F7F7FA"/>
+  <line x1="550" y1="348" x2="1120" y2="348" class="line"/>
+  <text x="575" y="330" class="h2">5. Functional Requirements</text>
+
+  <text x="575" y="378" class="h3">Data &amp; Session Management</text>
+  <text x="590" y="400" class="body">• FR-1 Upload CSV (&lt;= 30 MB), validate, detect mode (auto/sales/general).</text>
+  <text x="590" y="420" class="body">• FR-2 Persist datasets in SQLite; dedupe by fingerprint.</text>
+  <text x="590" y="440" class="body">• FR-3 List/open/download/delete datasets; keep version lineage.</text>
+
+  <text x="575" y="472" class="h3">Chat &amp; Analysis</text>
+  <text x="590" y="494" class="body">• FR-4 Accept natural-language question per dataset/thread.</text>
+  <text x="590" y="514" class="body">• FR-5 Supervisor routes to mode agents or refuses off-topic questions.</text>
+  <text x="590" y="534" class="body">• FR-6 Agents use pandas/matplotlib tools; answers grounded in tool output.</text>
+  <text x="590" y="554" class="body">• FR-7 Return Markdown answer + agents used + chart images; save turn.</text>
+  <text x="590" y="574" class="body">• FR-8 Preserve thread memory for follow-up questions.</text>
+
+  <text x="575" y="606" class="h3">Dashboard</text>
+  <text x="590" y="628" class="body">• FR-9 Auto-generate chart set based on mode/columns.</text>
+  <text x="590" y="648" class="body">• FR-10 Lightbox preview, PNG download, save named snapshots.</text>
+
+  <text x="575" y="680" class="h3">Data Cleaning</text>
+  <text x="590" y="702" class="body">• FR-11 Profile quality (missing, duplicates, types, score, issues).</text>
+  <text x="590" y="722" class="body">• FR-12 Configure cleaning actions (fill, type, outliers, dedupe, rename).</text>
+  <text x="590" y="742" class="body">• FR-13 Preview before/after impact without mutating source.</text>
+  <text x="590" y="762" class="body">• FR-14 Apply as new dataset version; save-copy/reset/download supported.</text>
+
+  <text x="575" y="794" class="h3">History &amp; UX</text>
+  <text x="590" y="816" class="body">• FR-15 List/open/delete conversations and saved dashboards.</text>
+  <text x="590" y="836" class="body">• FR-16 Responsive UI with loading, empty, error, and toast states.</text>
+
+  <!-- NFRs -->
+  <rect x="1140" y="300" width="400" height="260" rx="20" class="panel"/>
+  <rect x="1140" y="300" width="400" height="48" rx="20" fill="#F7F7FA"/>
+  <rect x="1140" y="332" width="400" height="16" fill="#F7F7FA"/>
+  <line x1="1140" y1="348" x2="1540" y2="348" class="line"/>
+  <text x="1165" y="330" class="h2">6. Non-Functional Requirements</text>
+  <text x="1165" y="380" class="body"><tspan class="k">Privacy:</tspan> local DB/files; only LLM calls go to Groq.</text>
+  <text x="1165" y="406" class="body"><tspan class="k">Security:</tspan> off-topic guardrail, length/tool limits, CORS, 30 MB cap.</text>
+  <text x="1165" y="432" class="body"><tspan class="k">Reliability:</tspan> temp=0, deterministic tools, safe tool errors/fallbacks.</text>
+  <text x="1165" y="458" class="body"><tspan class="k">Performance:</tspan> local query &lt; ~10s (ex-model latency), caching.</text>
+  <text x="1165" y="484" class="body"><tspan class="k">Usability:</tspan> plain language, preview-before-apply, responsive UI.</text>
+  <text x="1165" y="510" class="body"><tspan class="k">Deployability:</tspan> Docker single-container; local run.ps1 dev mode.</text>
+  <text x="1165" y="536" class="body"><tspan class="k">Testability:</tspan> offline pytest suite (no live API calls).</text>
+
+  <!-- Constraints -->
+  <rect x="1140" y="580" width="400" height="130" rx="20" class="panel"/>
+  <rect x="1140" y="580" width="400" height="48" rx="20" fill="#F7F7FA"/>
+  <rect x="1140" y="612" width="400" height="16" fill="#F7F7FA"/>
+  <line x1="1140" y1="628" x2="1540" y2="628" class="line"/>
+  <text x="1165" y="610" class="h2">7. Constraints &amp; Assumptions</text>
+  <text x="1165" y="656" class="body">• Requires <tspan class="k">GROQ_API_KEY</tspan> for chat.</text>
+  <text x="1165" y="678" class="body">• Single-user local process; in-memory caches; ephemeral free hosting disk.</text>
+  <text x="1165" y="700" class="body">• Max upload 30 MB; model default `openai/gpt-oss-120b`.</text>
+
+  <!-- Success metrics -->
+  <rect x="1140" y="730" width="400" height="130" rx="20" class="panel"/>
+  <rect x="1140" y="730" width="400" height="48" rx="20" fill="#F7F7FA"/>
+  <rect x="1140" y="762" width="400" height="16" fill="#F7F7FA"/>
+  <line x1="1140" y1="778" x2="1540" y2="778" class="line"/>
+  <text x="1165" y="760" class="h2">8. Success Metrics</text>
+  <text x="1165" y="806" class="body">• Time to first insight (upload -> answer) &lt; 2 minutes.</text>
+  <text x="1165" y="828" class="body">• Low tool/runtime error rate; grounded responses.</text>
+  <text x="1165" y="850" class="body">• 0 destructive overwrites; successful versioned cleaning applies.</text>
+
+  <!-- Footer note -->
+  <rect x="60" y="890" width="1480" height="58" rx="16" fill="#FFFFFF" stroke="#DEE1E6"/>
+  <text x="85" y="916" class="small"><tspan class="k">MVP acceptance:</tspan> A user can upload/select a CSV, ask a data question, receive a grounded answer with chart, auto-generate a dashboard, preview/apply cleaning as a new version, and reopen saved history locally.</text>
+  <text x="85" y="936" class="small">Source of truth: current project code/docs (`web/`, `api/`, `graph.py`, `agents.py`, `cleaning.py`, `storage.py`, `README.md`, `PROJECT.md`).</text>
+</svg>

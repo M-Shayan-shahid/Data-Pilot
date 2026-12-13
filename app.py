@@ -8,6 +8,7 @@ diamonds.csv (general mode). The mode is detected automatically.
 import hashlib
 import io
 import os
+import secrets
 import shutil
 import time
 import uuid
@@ -15,6 +16,7 @@ import uuid
 import pandas as pd
 import streamlit as st
 
+import auth
 import tools as T
 import cleaning
 import storage
@@ -45,6 +47,44 @@ def prune_charts(max_age_days=7):
 
 storage.init_db()  # creates analyst.db the first time and applies migrations
 prune_charts()
+
+
+# ---------------------------------------------------------------
+# The legacy Streamlit UI is single-user. Give it its own account so the
+# multi-user storage layer can stay strict about ownership without rewriting
+# every call below. The Next.js app is where real sign-up/sign-in lives.
+# ---------------------------------------------------------------
+STREAMLIT_USER_EMAIL = "streamlit@data-pilot.invalid"
+
+
+def _streamlit_user_id():
+    account = storage.find_user_by_email(STREAMLIT_USER_EMAIL)
+    if account is None:
+        account = auth.create_user(
+            STREAMLIT_USER_EMAIL, "Streamlit user", secrets.token_urlsafe(24)
+        )
+    return account["id"]
+
+
+class _UserScopedStorage:
+    """Small adapter that injects the Streamlit account into every storage call."""
+
+    def __init__(self, module, user_id):
+        self._module = module
+        self._user_id = user_id
+
+    def __getattr__(self, name):
+        attribute = getattr(self._module, name)
+        if not callable(attribute) or name.startswith("_"):
+            return attribute
+
+        def scoped(*args, **kwargs):
+            return attribute(self._user_id, *args, **kwargs)
+
+        return scoped
+
+
+storage = _UserScopedStorage(storage, _streamlit_user_id())
 
 # ---------------------------------------------------------------
 # THEMES (light and dark)

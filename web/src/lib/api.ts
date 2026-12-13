@@ -1,4 +1,6 @@
 import type {
+  AuthResponse,
+  AuthUser,
   CleaningConfig,
   CleaningPreview,
   ConversationDetail,
@@ -8,6 +10,7 @@ import type {
   DatasetSummary,
   ChartImage,
 } from "./types";
+import { clearSession, getToken } from "./auth";
 
 // "same-origin" is used by the single-container deployment: FastAPI serves the
 // exported Next.js app and the /api routes from the same host.
@@ -16,16 +19,29 @@ const configuredApiUrl = process.env.NEXT_PUBLIC_API_URL;
 export const API_URL =
   configuredApiUrl === "same-origin" ? "" : configuredApiUrl || "http://127.0.0.1:8000";
 
+function authHeaders(): Record<string, string> {
+  const token = getToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+function handleUnauthorized(path: string, status: number) {
+  if (status !== 401 || path.startsWith("/api/auth/")) return;
+  clearSession();
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("dp:unauthorized"));
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, {
     ...init,
     cache: "no-store",
     headers: {
       ...(init?.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
+      ...authHeaders(),
       ...(init?.headers || {}),
     },
   });
   if (!res.ok) {
+    handleUnauthorized(path, res.status);
     let detail = `Request failed (${res.status})`;
     try {
       const data = await res.json();
@@ -41,6 +57,19 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  signup: (email: string, name: string, password: string) =>
+    request<AuthResponse>("/api/auth/signup", {
+      method: "POST",
+      body: JSON.stringify({ email, name, password }),
+    }),
+  login: (email: string, password: string) =>
+    request<AuthResponse>("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    }),
+  logout: () => request<{ ok: boolean }>("/api/auth/logout", { method: "POST" }),
+  me: () => request<{ user: AuthUser }>("/api/auth/me"),
+
   bootstrap: () => request<{ sample_id: number | null; datasets: DatasetSummary[] }>("/api/bootstrap"),
   listDatasets: () => request<DatasetSummary[]>("/api/datasets"),
   getDataset: (id: number) => request<DatasetDetail>(`/api/datasets/${id}`),
@@ -54,7 +83,6 @@ export const api = {
     return request<DatasetDetail>("/api/datasets", { method: "POST", body: form });
   },
   deleteDataset: (id: number) => request<{ ok: boolean }>(`/api/datasets/${id}`, { method: "DELETE" }),
-  downloadUrl: (id: number) => `${API_URL}/api/datasets/${id}/download`,
 
   previewCleaning: (dataset_id: number, config: Partial<CleaningConfig>) =>
     request<CleaningPreview>("/api/cleaning/preview", { method: "POST", body: JSON.stringify({ dataset_id, config }) }),
@@ -76,10 +104,13 @@ export const api = {
   downloadCleaned: async (dataset_id: number, config: Partial<CleaningConfig>) => {
     const res = await fetch(`${API_URL}/api/cleaning/download`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...authHeaders() },
       body: JSON.stringify({ dataset_id, config }),
     });
-    if (!res.ok) throw new Error("Could not download the cleaned file.");
+    if (!res.ok) {
+      handleUnauthorized("/api/cleaning/download", res.status);
+      throw new Error("Could not download the cleaned file.");
+    }
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");

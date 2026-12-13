@@ -1,0 +1,165 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 920" width="1500" height="920" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-labelledby="title desc">
+  <title id="title">Data Pilot - Backend schema diagram</title>
+  <desc id="desc">Entity relationship diagram for Data Pilot SQLite storage including datasets, version lineage, conversations, messages, message charts, dashboards, and dashboard charts.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#7B7468"/>
+    </marker>
+    <marker id="arrowAccent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#3A3466"/>
+    </marker>
+    <style>
+      .bg { fill:#FBF8F2; }
+      .title { font-size:30px; font-weight:700; fill:#2E2A26; }
+      .sub { font-size:15px; fill:#6F685C; }
+      .entity { fill:#FFFFFF; stroke:#D8D1C3; stroke-width:1.4; }
+      .header { fill:#F3F0EA; stroke:#D8D1C3; stroke-width:1.4; }
+      .headerAccent { fill:#EEEAF6; stroke:#B7A9D6; stroke-width:1.4; }
+      .headerGreen { fill:#EDF6F1; stroke:#B7D2C3; stroke-width:1.4; }
+      .name { font-size:18px; font-weight:700; fill:#2E2A26; }
+      .meta { font-size:12px; fill:#6F685C; }
+      .row { font-size:13px; fill:#3E3A35; }
+      .pk { font-weight:700; fill:#3A3466; }
+      .fk { fill:#7A4F64; font-weight:700; }
+      .type { fill:#6F685C; font-size:12px; }
+      .rel { stroke:#7B7468; stroke-width:1.8; fill:none; marker-end:url(#arrow); }
+      .relAccent { stroke:#3A3466; stroke-width:1.8; fill:none; marker-end:url(#arrowAccent); }
+      .relLabel { font-size:12px; fill:#5D574E; }
+      .note { fill:#F6F1E8; stroke:#D8D0C0; stroke-width:1; }
+      .noteTitle { font-size:13px; font-weight:700; fill:#2E2A26; }
+      .noteText { font-size:12px; fill:#4E483F; }
+      .pill { fill:#FFFFFF; stroke:#D8D1C3; }
+      .pillText { font-size:11px; fill:#5D574E; }
+    </style>
+  </defs>
+
+  <rect width="1500" height="920" class="bg"/>
+  <text x="60" y="52" class="title">Data Pilot - Backend Schema (SQLite)</text>
+  <text x="60" y="78" class="sub">Local database: analyst.db  |  WAL mode  |  foreign_keys=ON  |  CSVs + chart PNGs stored as BLOBs</text>
+
+  <!-- datasets -->
+  <rect x="560" y="130" width="380" height="320" rx="14" class="entity"/>
+  <rect x="560" y="130" width="380" height="54" rx="14" class="headerAccent"/>
+  <rect x="560" y="170" width="380" height="14" fill="#EEEAF6"/>
+  <text x="585" y="163" class="name">datasets</text>
+  <text x="915" y="163" text-anchor="end" class="meta">uploaded CSV + cleaned versions</text>
+  <line x1="560" y1="184" x2="940" y2="184" stroke="#D8D1C3"/>
+  <text x="585" y="212" class="row"><tspan class="pk">id</tspan> <tspan class="type">INTEGER PK</tspan></text>
+  <text x="585" y="236" class="row">name <tspan class="type">TEXT</tspan></text>
+  <text x="585" y="260" class="row">mode <tspan class="type">TEXT ('sales' | 'general')</tspan></text>
+  <text x="585" y="284" class="row">mapping <tspan class="type">TEXT (JSON)</tspan></text>
+  <text x="585" y="308" class="row">n_rows <tspan class="type">INTEGER</tspan></text>
+  <text x="585" y="332" class="row">fingerprint <tspan class="type">TEXT UNIQUE</tspan></text>
+  <text x="585" y="356" class="row"><tspan class="fk">parent_id</tspan> <tspan class="type">INTEGER FK -> datasets.id (nullable)</tspan></text>
+  <text x="585" y="380" class="row">label <tspan class="type">TEXT ('upload'|'cleaned'|'copy')</tspan></text>
+  <text x="585" y="404" class="row">cleaning_config <tspan class="type">TEXT (JSON)</tspan></text>
+  <text x="585" y="428" class="row">csv <tspan class="type">BLOB</tspan>  <tspan class="type">created_at/last_used TEXT</tspan></text>
+
+  <!-- conversations -->
+  <rect x="120" y="180" width="320" height="190" rx="14" class="entity"/>
+  <rect x="120" y="180" width="320" height="54" rx="14" class="header"/>
+  <rect x="120" y="220" width="320" height="14" fill="#F3F0EA"/>
+  <text x="145" y="213" class="name">conversations</text>
+  <text x="420" y="213" text-anchor="end" class="meta">chat sessions</text>
+  <line x1="120" y1="234" x2="440" y2="234" stroke="#D8D1C3"/>
+  <text x="145" y="262" class="row"><tspan class="pk">id</tspan> <tspan class="type">INTEGER PK</tspan></text>
+  <text x="145" y="286" class="row"><tspan class="fk">dataset_id</tspan> <tspan class="type">INTEGER FK -> datasets.id</tspan></text>
+  <text x="145" y="310" class="row">title <tspan class="type">TEXT</tspan></text>
+  <text x="145" y="334" class="row">created_at / updated_at <tspan class="type">TEXT</tspan></text>
+
+  <!-- messages -->
+  <rect x="120" y="470" width="320" height="220" rx="14" class="entity"/>
+  <rect x="120" y="470" width="320" height="54" rx="14" class="header"/>
+  <rect x="120" y="510" width="320" height="14" fill="#F3F0EA"/>
+  <text x="145" y="503" class="name">messages</text>
+  <text x="420" y="503" text-anchor="end" class="meta">user + assistant turns</text>
+  <line x1="120" y1="524" x2="440" y2="524" stroke="#D8D1C3"/>
+  <text x="145" y="552" class="row"><tspan class="pk">id</tspan> <tspan class="type">INTEGER PK</tspan></text>
+  <text x="145" y="576" class="row"><tspan class="fk">conversation_id</tspan> <tspan class="type">INTEGER FK</tspan></text>
+  <text x="145" y="600" class="row">role <tspan class="type">TEXT ('user'|'assistant')</tspan></text>
+  <text x="145" y="624" class="row">content <tspan class="type">TEXT (Markdown)</tspan></text>
+  <text x="145" y="648" class="row">agents <tspan class="type">TEXT (JSON array)</tspan></text>
+  <text x="145" y="672" class="row">created_at <tspan class="type">TEXT</tspan></text>
+
+  <!-- message_charts -->
+  <rect x="120" y="740" width="320" height="150" rx="14" class="entity"/>
+  <rect x="120" y="740" width="320" height="54" rx="14" class="headerGreen"/>
+  <rect x="120" y="780" width="320" height="14" fill="#EDF6F1"/>
+  <text x="145" y="773" class="name">message_charts</text>
+  <text x="420" y="773" text-anchor="end" class="meta">charts in chat replies</text>
+  <line x1="120" y1="794" x2="440" y2="794" stroke="#D8D1C3"/>
+  <text x="145" y="822" class="row"><tspan class="pk">id</tspan> <tspan class="type">INTEGER PK</tspan></text>
+  <text x="145" y="846" class="row"><tspan class="fk">message_id</tspan> <tspan class="type">INTEGER FK -> messages.id</tspan></text>
+  <text x="145" y="870" class="row">position <tspan class="type">INTEGER</tspan>  |  image <tspan class="type">BLOB (PNG)</tspan></text>
+
+  <!-- dashboards -->
+  <rect x="1060" y="180" width="320" height="190" rx="14" class="entity"/>
+  <rect x="1060" y="180" width="320" height="54" rx="14" class="header"/>
+  <rect x="1060" y="220" width="320" height="14" fill="#F3F0EA"/>
+  <text x="1085" y="213" class="name">dashboards</text>
+  <text x="1360" y="213" text-anchor="end" class="meta">saved snapshots</text>
+  <line x1="1060" y1="234" x2="1380" y2="234" stroke="#D8D1C3"/>
+  <text x="1085" y="262" class="row"><tspan class="pk">id</tspan> <tspan class="type">INTEGER PK</tspan></text>
+  <text x="1085" y="286" class="row"><tspan class="fk">dataset_id</tspan> <tspan class="type">INTEGER FK -> datasets.id</tspan></text>
+  <text x="1085" y="310" class="row">name <tspan class="type">TEXT</tspan></text>
+  <text x="1085" y="334" class="row">created_at <tspan class="type">TEXT</tspan></text>
+
+  <!-- dashboard_charts -->
+  <rect x="1060" y="470" width="320" height="170" rx="14" class="entity"/>
+  <rect x="1060" y="470" width="320" height="54" rx="14" class="headerGreen"/>
+  <rect x="1060" y="510" width="320" height="14" fill="#EDF6F1"/>
+  <text x="1085" y="503" class="name">dashboard_charts</text>
+  <text x="1360" y="503" text-anchor="end" class="meta">saved dashboard images</text>
+  <line x1="1060" y1="524" x2="1380" y2="524" stroke="#D8D1C3"/>
+  <text x="1085" y="552" class="row"><tspan class="pk">id</tspan> <tspan class="type">INTEGER PK</tspan></text>
+  <text x="1085" y="576" class="row"><tspan class="fk">dashboard_id</tspan> <tspan class="type">INTEGER FK</tspan></text>
+  <text x="1085" y="600" class="row">position <tspan class="type">INTEGER</tspan>  |  title <tspan class="type">TEXT</tspan></text>
+  <text x="1085" y="624" class="row">image <tspan class="type">BLOB (PNG)</tspan></text>
+
+  <!-- Relationships -->
+  <!-- self reference datasets.parent_id -->
+  <path d="M940 170 C1015 170 1015 95 750 95 C560 95 560 130 560 150" class="relAccent"/>
+  <text x="800" y="88" text-anchor="middle" class="relLabel">parent_id (self FK) = cleaned version lineage</text>
+  <text x="955" y="162" class="relLabel">1</text>
+  <text x="545" y="142" class="relLabel">0..*</text>
+
+  <!-- datasets -> conversations -->
+  <path d="M560 250 L440 250" class="rel"/>
+  <text x="500" y="240" text-anchor="middle" class="relLabel">1  to  0..*</text>
+
+  <!-- conversations -> messages -->
+  <path d="M280 370 L280 470" class="rel"/>
+  <text x="296" y="425" class="relLabel">1 to 0..*</text>
+
+  <!-- messages -> message_charts -->
+  <path d="M280 690 L280 740" class="rel"/>
+  <text x="296" y="720" class="relLabel">1 to 0..*</text>
+
+  <!-- datasets -> dashboards -->
+  <path d="M940 250 L1060 250" class="rel"/>
+  <text x="1000" y="240" text-anchor="middle" class="relLabel">1  to  0..*</text>
+
+  <!-- dashboards -> dashboard_charts -->
+  <path d="M1220 370 L1220 470" class="rel"/>
+  <text x="1236" y="425" class="relLabel">1 to 0..*</text>
+
+  <!-- Notes -->
+  <rect x="560" y="520" width="380" height="170" rx="12" class="note"/>
+  <text x="585" y="548" class="noteTitle">Storage behavior</text>
+  <text x="585" y="572" class="noteText">• Dedupe: fingerprint = sha256(csv + mode + mapping)</text>
+  <text x="585" y="594" class="noteText">• Cleaning creates a new dataset row (non-destructive)</text>
+  <text x="585" y="616" class="noteText">• delete_dataset() removes the dataset + derived versions</text>
+  <text x="585" y="638" class="noteText">• Chart PNGs are stored in DB BLOBs (and as files at runtime)</text>
+  <text x="585" y="660" class="noteText">• init_db() applies migrations via PRAGMA user_version</text>
+
+  <rect x="560" y="730" width="380" height="120" rx="12" class="note"/>
+  <text x="585" y="758" class="noteTitle">API-facing related payloads (not DB tables)</text>
+  <text x="585" y="782" class="noteText">• DatasetDetail: profile, columns_meta, preview, kpis, versions</text>
+  <text x="585" y="804" class="noteText">• Chat response: answer + agents + chart data URLs</text>
+  <text x="585" y="826" class="noteText">• Cleaning preview: before/after + changes + csv_data_url</text>
+
+  <!-- small legend pills -->
+  <rect x="1060" y="700" width="90" height="28" rx="14" class="pill"/><text x="1105" y="718" text-anchor="middle" class="pillText">PK = primary key</text>
+  <rect x="1160" y="700" width="90" height="28" rx="14" class="pill"/><text x="1205" y="718" text-anchor="middle" class="pillText">FK = foreign key</text>
+  <rect x="1260" y="700" width="120" height="28" rx="14" class="pill"/><text x="1320" y="718" text-anchor="middle" class="pillText">BLOB = binary data</text>
+</svg>

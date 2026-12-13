@@ -200,7 +200,9 @@ If Docker is greyed out, use Railway or Render — nothing in the project needs 
 - **RAM.** Free tiers give 0.5 GB. Chart generation is the heaviest step; if a chart request
   fails after a restart, retry once, or move to Railway Hobby ($5/month).
 - **Groq limits.** The free Groq tier has per-minute/day limits; heavy use returns 429.
-- **Public URL.** Anyone with the link can use the app and your Groq quota. Share carefully.
+- **Open sign-up.** Anyone with the link can create an account and spend your Groq quota.
+  Accounts are isolated from each other, but there is no invite-only gate or login rate limit yet;
+  share the URL carefully.
 - **Uploads** are capped at 30 MB per CSV (application limit).
 
 ---

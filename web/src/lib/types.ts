@@ -1,3 +1,12 @@
+export type AuthUser = {
+  id: number;
+  email: string;
+  name: string;
+  created_at: string;
+};
+
+export type AuthResponse = { token: string; user: AuthUser };
+
 export type DatasetSummary = {
   id: number;
   name: string;

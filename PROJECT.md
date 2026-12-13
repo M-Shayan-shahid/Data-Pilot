@@ -309,22 +309,26 @@ Bussiness_Analyst/
 ├─ api/
 │  ├─ __init__.py
 │  ├─ core.py            # caches, JSON-safe payloads, dataset metadata
-│  └─ main.py            # FastAPI app + routes
+│  ├─ main.py            # FastAPI app + routes
+│  └─ security.py        # bearer-token dependency (require_user)
 ├─ web/                  # Next.js frontend (primary UI)
 │  ├─ src/
 │  │  ├─ app/
 │  │  │  ├─ globals.css  # design tokens, component classes, markdown
 │  │  │  ├─ layout.tsx   # fonts, metadata, viewport
-│  │  │  └─ page.tsx     # app shell + state orchestration
-│  │  ├─ components/     # Chat, Dashboard, Cleaning, History, UI helpers
+│  │  │  ├─ page.tsx     # app shell + state orchestration (auth-gated)
+│  │  │  └─ login/       # standalone /login route
+│  │  ├─ components/     # Auth, Chat, Dashboard, Cleaning, History, UI helpers
 │  │  └─ lib/
 │  │     ├─ api.ts       # typed fetch client for FastAPI
+│  │     ├─ auth.ts      # token + cached-user helpers for localStorage
 │  │     └─ types.ts     # shared TypeScript types
 │  ├─ package.json
 │  ├─ tailwind.config.ts # palette, fonts, shadows, animations
 │  └─ next.config.ts
 ├─ tests/                # offline pytest suite (never calls the LLM)
 ├─ app.py                # legacy Streamlit UI (deprecated)
+├─ auth.py               # password hashing + bearer sessions
 ├─ graph.py              # LangGraph workflow + memory
 ├─ agents.py             # LLM setup, sub-agents, supervisor, guardrails
 ├─ tools.py              # sales tools (revenue, profit, forecast, charts)
@@ -435,6 +439,19 @@ add deployed frontend origins with `ALLOWED_ORIGINS` (see §10).
 
 Base URL: `http://127.0.0.1:8000`. Interactive docs: `/docs`.
 
+Every route except `/api/health` and `/api/auth/{signup,login}` requires
+`Authorization: Bearer <token>`. Tokens are issued by signup/login and expire after 30 days.
+All dataset, conversation and dashboard queries are scoped to the token's user.
+
+### Authentication
+
+| Method | Path | Description |
+|---|---|---|
+| `POST` | `/api/auth/signup` | `{ email, name, password }` → `{ token, user }` |
+| `POST` | `/api/auth/login` | `{ email, password }` → `{ token, user }` |
+| `POST` | `/api/auth/logout` | Revoke the current bearer token → `{ ok: true }` |
+| `GET` | `/api/auth/me` | Current account → `{ user }` |
+
 ### System
 
 | Method | Path | Description |
@@ -445,13 +462,17 @@ Base URL: `http://127.0.0.1:8000`. Interactive docs: `/docs`.
 
 | Method | Path | Description |
 |---|---|---|
-| `GET` | `/api/bootstrap` | Seed the sample if needed; return dataset list + `sample_id` |
+| `GET` | `/api/bootstrap` | First run only: seed the sample when the account has no datasets; return dataset list + `sample_id` |
 | `GET` | `/api/datasets` | List saved datasets |
 | `POST` | `/api/datasets` | Upload CSV (`multipart`: `file`, `name`, `mode`, `mapping?`) |
 | `GET` | `/api/datasets/{id}` | Full dataset detail (KPI, profile, preview, suggestions, versions) |
 | `POST` | `/api/datasets/sample` | Load the bundled sample and return its detail |
 | `GET` | `/api/datasets/{id}/download` | Download the stored CSV |
 | `DELETE` | `/api/datasets/{id}` | Delete dataset + derived versions/chats/dashboards |
+
+Uploading a CSV also removes the bundled sample record for that account, including any
+cleaned versions, conversations and dashboards derived from it. `/api/bootstrap` only seeds
+the sample for an account that still has no datasets, so it does not come back after an upload.
 
 ### Cleaning
 
@@ -512,12 +533,21 @@ Schema defined in `storage.py`.
 
 | Table | Purpose | Key columns |
 |---|---|---|
-| `datasets` | Uploaded + cleaned CSVs | `id`, `name`, `mode`, `mapping`, `n_rows`, `fingerprint` (unique), `parent_id`, `label`, `cleaning_config`, `csv` (BLOB), `created_at`, `last_used` |
-| `conversations` | One chat thread | `id`, `dataset_id`, `title`, `created_at`, `updated_at` |
+| `users` | One row per account | `id`, `email` (unique), `name`, `password_hash`, `created_at` |
+| `sessions` | Bearer tokens for signed-in browsers | `token` (PK), `user_id`, `created_at`, `expires_at` |
+| `datasets` | Uploaded + cleaned CSVs | `id`, `user_id`, `name`, `mode`, `mapping`, `n_rows`, `fingerprint` (unique per user), `parent_id`, `label`, `cleaning_config`, `csv` (BLOB), `created_at`, `last_used` |
+| `conversations` | One chat thread | `id`, `user_id`, `dataset_id`, `title`, `created_at`, `updated_at` |
 | `messages` | Turns in a chat | `id`, `conversation_id`, `role`, `content`, `agents`, `created_at` |
 | `message_charts` | Images attached to a message | `id`, `message_id`, `position`, `image` (BLOB) |
-| `dashboards` | Saved snapshots | `id`, `dataset_id`, `name`, `created_at` |
+| `dashboards` | Saved snapshots | `id`, `user_id`, `dataset_id`, `name`, `created_at` |
 | `dashboard_charts` | Images in a snapshot | `id`, `dashboard_id`, `position`, `title`, `image` (BLOB) |
+
+**Ownership:** every storage function takes a `user_id`; lookups, lists, deletes and version
+chains are filtered by it, so guessing another user's id returns "not found". The dedupe
+fingerprint includes the user id, so two accounts can upload the same file independently.
+Data created before accounts existed is kept with `user_id = NULL` during migration and
+adopted by the **first** account that signs up, so upgrading a single-user install keeps its
+history. Every later sign-up starts with an empty workspace.
 
 **Versioning:** a cleaned dataset is a new `datasets` row whose `parent_id` points at its source.
 The root of a version chain has `parent_id = NULL`. Deleting a dataset cascades to its versions
@@ -566,10 +596,14 @@ conversions, and IQR-based outlier capping or removal.
 ## 15. Privacy and security
 
 - **Local-first by default.** Data, charts, and chat history stay in `analyst.db` and `charts/`.
+- **Accounts and isolation.** Passwords are salted and hashed with PBKDF2-HMAC-SHA256 (240k
+  rounds); sessions are random 256-bit bearer tokens stored in `sessions` and expire after 30
+  days. Every API query is scoped to the signed-in user, so accounts cannot see each other's work.
 - **Only the LLM sees data.** Chat questions (and the tool output needed to answer) are sent to
   Groq. Do not load data you are not allowed to send to a third-party model.
 - **Secrets** live in `.env` (git-ignored). Never commit real keys.
-- The API binds to `127.0.0.1`. Do **not** expose it publicly without auth, TLS, and rate limiting.
+- The API binds to `127.0.0.1` by default. If you expose it publicly, serve it over **TLS** and
+  add rate limiting on the login endpoint; sign-up is open to anyone with the URL.
 - Uploads are capped at **30 MB**; unsupported files return a readable error.
 
 ---
@@ -690,6 +724,18 @@ Free hosts, limits and troubleshooting are documented step by step in **`DEPLOY.
 ---
 
 ## 21. Changelog
+
+**2026-12-13 — Accounts and multi-user workspaces**
+- Added email/password sign-up and sign-in (`/login`) with PBKDF2-HMAC-SHA256 hashing and
+  30-day bearer sessions; the API rejects unauthenticated requests with `401`.
+- Added `users` and `sessions` tables plus `user_id` on datasets, conversations and dashboards.
+  Every storage call now takes a user id, so accounts have fully separate data and version chains.
+- The UI validates the stored session on load, shows the signed-in user, and returns to the
+  sign-in screen on logout or an expired token.
+- Added `auth.py`, `api/security.py` and `tests/test_auth.py`; the suite now also covers
+  tenant isolation, cached-chart privacy, migration adoption and protected routes (41 tests).
+- The sample dataset is now seeded only for an empty account. Uploading your own CSV deletes
+  the sample dataset (and its versions, chats and dashboards), and bootstrap never re-seeds it.
 
 **2026-12-11 — Single-container free deployment**
 - Added a multi-stage `Dockerfile` that exports the Next.js UI and serves it from FastAPI,

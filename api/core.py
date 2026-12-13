@@ -71,7 +71,7 @@ FILL_LABELS = {
 TYPE_LABELS = {"keep": "Keep", "text": "Text", "number": "Number", "datetime": "Date/time"}
 
 # ---------------------------------------------------------------------------
-# In-process caches (single-user local app; keyed by immutable dataset version)
+# In-process caches (keyed by immutable, globally unique dataset version)
 # ---------------------------------------------------------------------------
 _frames: dict[int, pd.DataFrame] = {}
 _frame_lock = threading.Lock()
@@ -171,11 +171,15 @@ def invalidate_dataset(dataset_id: int) -> None:
             _dashboard_cache.pop(key, None)
 
 
-def dataset_frame(dataset_id: int) -> pd.DataFrame:
+def dataset_frame(user_id: int, dataset_id: int) -> pd.DataFrame:
+    # Cache keys are the globally unique dataset id, so ownership must be checked
+    # before a cache hit; otherwise a second account could read a cached frame.
+    if not storage.owns_dataset(user_id, dataset_id):
+        raise ValueError("This dataset is no longer saved.")
     with _frame_lock:
         if dataset_id in _frames:
             return _frames[dataset_id]
-    record = storage.get_dataset(dataset_id)  # raises ValueError when gone
+    record = storage.get_dataset(user_id, dataset_id)  # raises ValueError when gone/foreign
     raw = pd.read_csv(io.BytesIO(record["csv"]))
     _, df = G.build_dataset(raw, record["mapping"], record["mode"])
     with _frame_lock:
@@ -183,8 +187,8 @@ def dataset_frame(dataset_id: int) -> pd.DataFrame:
     return df
 
 
-def dataset_mode(dataset_id: int) -> str:
-    return storage.get_dataset(dataset_id)["mode"]
+def dataset_mode(user_id: int, dataset_id: int) -> str:
+    return storage.get_dataset(user_id, dataset_id)["mode"]
 
 
 def _fmt(value: float) -> str:
@@ -247,11 +251,11 @@ def columns_meta(df: pd.DataFrame) -> list[dict]:
     return meta
 
 
-def dataset_detail(dataset_id: int) -> dict:
-    record = storage.get_dataset(dataset_id)
-    df = dataset_frame(dataset_id)
+def dataset_detail(user_id: int, dataset_id: int) -> dict:
+    record = storage.get_dataset(user_id, dataset_id)
+    df = dataset_frame(user_id, dataset_id)
     mode = record["mode"]
-    versions = storage.list_dataset_versions(dataset_id)
+    versions = storage.list_dataset_versions(user_id, dataset_id)
     root_id = versions[0]["id"] if versions else dataset_id
     kpis, subtitle = dataset_kpis(df, mode)
     return {
@@ -279,19 +283,20 @@ def dataset_detail(dataset_id: int) -> dict:
     }
 
 
-def create_dataset(raw: pd.DataFrame, name: str, mode: str = "auto", mapping: dict | None = None) -> int:
+def create_dataset(user_id: int, raw: pd.DataFrame, name: str,
+                   mode: str = "auto", mapping: dict | None = None) -> int:
     data_mode, df = G.build_dataset(raw, mapping, mode)
     if data_mode == "sales" and not mapping:
         mapping = T.guess_mapping(raw)
     if data_mode == "general":
         mapping = None
     return storage.save_dataset(
-        name, data_mode, mapping, csv_bytes(raw), len(df), label="upload"
+        user_id, name, data_mode, mapping, csv_bytes(raw), len(df), label="upload"
     )
 
 
-def ensure_sample() -> int | None:
-    """Save the bundled sample CSV once and return its dataset id."""
+def ensure_sample(user_id: int) -> int | None:
+    """Save the bundled sample CSV once per user and return its dataset id."""
     if not os.path.exists(SAMPLE_CSV):
         return None
     raw = pd.read_csv(SAMPLE_CSV)
@@ -299,76 +304,108 @@ def ensure_sample() -> int | None:
     mapping = T.guess_mapping(raw) if mode == "sales" else None
     _, df = G.build_dataset(raw, mapping, mode)
     return storage.save_dataset(
-        "sales.csv (sample data)", mode, mapping, csv_bytes(raw), len(df)
+        user_id, storage.SAMPLE_DATASET_NAME, mode, mapping, csv_bytes(raw), len(df),
+        label="sample",
     )
+
+
+def discard_sample(user_id: int, keep_id: int | None = None,
+                   promote_name: str | None = None) -> None:
+    """Delete the demo dataset (and its versions/chats/dashboards) for this user.
+
+    Called after a successful upload so the workspace contains only the user's data.
+    If the upload is byte-identical to the sample, its record is kept but promoted
+    to a normal upload instead of being deleted.
+    """
+    for row in storage.list_sample_datasets(user_id):
+        if row["id"] == keep_id:
+            if promote_name:
+                storage.mark_uploaded(user_id, keep_id, promote_name)
+            continue
+        invalidate_dataset(row["id"])
+        try:
+            storage.delete_dataset(user_id, row["id"])
+        except ValueError:
+            pass  # already removed by a concurrent request
 
 
 # ---------------------------------------------------------------------------
 # Cleaning
 # ---------------------------------------------------------------------------
-def _version_name(dataset_id: int, copy: bool = False) -> tuple[str, int | None, str]:
-    record = storage.get_dataset(dataset_id)
+def _version_name(user_id: int, dataset_id: int, copy: bool = False) -> tuple[str, int | None, str]:
+    record = storage.get_dataset(user_id, dataset_id)
     base = record["name"].split(" · cleaned")[0]
-    versions = storage.list_dataset_versions(dataset_id)
+    versions = storage.list_dataset_versions(user_id, dataset_id)
     if copy:
         return f"{base} (cleaned copy)", None, "copy"
     return f"{base} · cleaned v{len(versions) + 1}", dataset_id, "cleaned"
 
 
-def save_cleaned(dataset_id: int, cleaned_df: pd.DataFrame, config: dict,
+def save_cleaned(user_id: int, dataset_id: int, cleaned_df: pd.DataFrame, config: dict,
                  conversation_id: int | None = None, copy: bool = False) -> dict:
-    record = storage.get_dataset(dataset_id)
+    record = storage.get_dataset(user_id, dataset_id)
     mode = record["mode"]
-    name, parent_id, label = _version_name(dataset_id, copy=copy)
+    name, parent_id, label = _version_name(user_id, dataset_id, copy=copy)
     mapping = {str(c): str(c) for c in cleaned_df.columns} if mode == "sales" else None
     new_id = storage.save_dataset(
-        name, mode, mapping, csv_bytes(cleaned_df), len(cleaned_df),
+        user_id, name, mode, mapping, csv_bytes(cleaned_df), len(cleaned_df),
         parent_id=parent_id, label=label, cleaning_config=config,
     )
-    stored = storage.get_dataset(new_id)
+    stored = storage.get_dataset(user_id, new_id)
     if conversation_id and not copy:
-        storage.set_conversation_dataset(conversation_id, new_id)
+        storage.set_conversation_dataset(user_id, conversation_id, new_id)
     return {"id": new_id, "name": stored["name"], "rows": int(len(cleaned_df)), "label": stored.get("label") or ""}
 
 
 # ---------------------------------------------------------------------------
 # Graph + charts
 # ---------------------------------------------------------------------------
-def thread_lock(thread_id: str) -> threading.Lock:
+def _safe_thread_id(thread_id: str) -> str:
+    """Keep client-provided thread ids inside the charts directory."""
+    cleaned = re.sub(r"[^A-Za-z0-9_-]", "", thread_id or "")[:64]
+    return cleaned or "default"
+
+
+def thread_lock(user_id: int, thread_id: str) -> threading.Lock:
+    key = f"{user_id}:{thread_id}"
     with _thread_locks_lock:
-        if thread_id not in _thread_locks:
-            _thread_locks[thread_id] = threading.Lock()
-        return _thread_locks[thread_id]
+        if key not in _thread_locks:
+            _thread_locks[key] = threading.Lock()
+        return _thread_locks[key]
 
 
-def graph_for(thread_id: str, dataset_id: int, history: list[dict] | None = None):
+def graph_for(user_id: int, thread_id: str, dataset_id: int, history: list[dict] | None = None):
+    cache_key = f"{user_id}:{thread_id}"
     with _graph_lock:
-        entry = _graphs.get(thread_id)
+        entry = _graphs.get(cache_key)
         if entry and entry["dataset_id"] == dataset_id:
             return entry["graph"]
-        df = dataset_frame(dataset_id)
-        mode = dataset_mode(dataset_id)
-        chart_dir = os.path.join(CHARTS_ROOT, f"web-{thread_id}")
+        df = dataset_frame(user_id, dataset_id)
+        mode = dataset_mode(user_id, dataset_id)
+        chart_dir = os.path.join(CHARTS_ROOT, f"web-{user_id}-{_safe_thread_id(thread_id)}")
         graph = build_graph(df, mode, chart_dir)
         if history:
             restore_memory(graph, thread_id, history)
-        _graphs[thread_id] = {"graph": graph, "dataset_id": dataset_id}
+        _graphs[cache_key] = {"graph": graph, "dataset_id": dataset_id}
         return graph
 
 
-def invalidate_thread(thread_id: str) -> None:
+def invalidate_thread(user_id: int, thread_id: str) -> None:
     with _graph_lock:
-        _graphs.pop(thread_id, None)
+        _graphs.pop(f"{user_id}:{thread_id}", None)
 
 
-def dashboard_charts(dataset_id: int, theme: str = "light") -> list[dict]:
+def dashboard_charts(user_id: int, dataset_id: int, theme: str = "light") -> list[dict]:
+    # The cache is keyed by dataset id only; verify ownership before returning it.
+    if not storage.owns_dataset(user_id, dataset_id):
+        raise ValueError("This dataset is no longer saved.")
     key = (dataset_id, theme)
     with _dashboard_lock:
         if key in _dashboard_cache:
             return _dashboard_cache[key]
 
-    df = dataset_frame(dataset_id)
-    mode = dataset_mode(dataset_id)
+    df = dataset_frame(user_id, dataset_id)
+    mode = dataset_mode(user_id, dataset_id)
     out_dir = os.path.join(CHARTS_ROOT, f"dashboard-{dataset_id}-{theme}")
     charts: list[dict] = []
     with T._CHART_LOCK:
@@ -401,9 +438,9 @@ def dashboard_charts(dataset_id: int, theme: str = "light") -> list[dict]:
     return payload
 
 
-def conversation_messages(conversation_id: int) -> list[dict]:
+def conversation_messages(user_id: int, conversation_id: int) -> list[dict]:
     messages = []
-    for message in storage.get_messages(conversation_id):
+    for message in storage.get_messages(user_id, conversation_id):
         messages.append({
             "role": message["role"],
             "content": message["content"],
@@ -414,31 +451,32 @@ def conversation_messages(conversation_id: int) -> list[dict]:
     return messages
 
 
-def save_turn(conversation_id: int | None, dataset_id: int, question: str,
+def save_turn(user_id: int, conversation_id: int | None, dataset_id: int, question: str,
               answer: str, agents: list[str], chart_bytes: list[bytes]) -> int:
     if conversation_id is None:
-        conversation_id = storage.create_conversation(dataset_id, question)
+        conversation_id = storage.create_conversation(user_id, dataset_id, question)
     else:
-        storage.set_conversation_dataset(conversation_id, dataset_id)
-    storage.add_message(conversation_id, "user", question)
-    storage.add_message(conversation_id, "assistant", answer, agents, chart_bytes)
+        storage.set_conversation_dataset(user_id, conversation_id, dataset_id)
+    storage.add_message(user_id, conversation_id, "user", question)
+    storage.add_message(user_id, conversation_id, "assistant", answer, agents, chart_bytes)
     return conversation_id
 
 
-def run_chat(dataset_id: int, thread_id: str, conversation_id: int | None, question: str) -> dict:
+def run_chat(user_id: int, dataset_id: int, thread_id: str,
+             conversation_id: int | None, question: str) -> dict:
     question = (question or "").strip()
     if not question:
         raise ValueError("Please type a question.")
     if len(question) > 2000:
         raise ValueError("That question is too long. Please keep it under 2000 characters.")
 
-    lock = thread_lock(thread_id)
+    lock = thread_lock(user_id, thread_id)
     with lock:
         history = None
         if conversation_id:
             history = [{"role": m["role"], "content": m["content"]}
-                       for m in storage.get_messages(conversation_id)]
-        graph = graph_for(thread_id, dataset_id, history=history)
+                       for m in storage.get_messages(user_id, conversation_id)]
+        graph = graph_for(user_id, thread_id, dataset_id, history=history)
         result = ask(graph, question, thread_id)
 
         pairs: list[tuple[str, bytes]] = []
@@ -447,7 +485,7 @@ def run_chat(dataset_id: int, thread_id: str, conversation_id: int | None, quest
                 with open(path, "rb") as handle:
                     pairs.append((os.path.basename(path), handle.read()))
 
-        saved_id = save_turn(conversation_id, dataset_id, question,
+        saved_id = save_turn(user_id, conversation_id, dataset_id, question,
                              result["answer"], result["agents"],
                              [image for _, image in pairs])
 

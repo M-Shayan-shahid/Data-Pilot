@@ -8,6 +8,7 @@ import {
   Layers,
   Loader2,
   LayoutGrid,
+  LogOut,
   MessageSquare,
   Package,
   Radar,
@@ -19,7 +20,9 @@ import {
   X,
 } from "lucide-react";
 import { api, API_URL } from "@/lib/api";
+import { clearSession, getToken } from "@/lib/auth";
 import type {
+  AuthUser,
   ChartImage,
   ChatMessage,
   CleaningConfig,
@@ -29,6 +32,7 @@ import type {
   DatasetDetail,
   DatasetSummary,
 } from "@/lib/types";
+import { AuthView } from "@/components/AuthView";
 import { ChatView } from "@/components/ChatView";
 import { DashboardView } from "@/components/DashboardView";
 import { CleaningView } from "@/components/CleaningView";
@@ -85,6 +89,8 @@ function makeThreadId() {
 }
 
 export default function Home() {
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [authReady, setAuthReady] = useState(false);
   const [view, setView] = useState<View>("chat");
   const [datasets, setDatasets] = useState<DatasetSummary[]>([]);
   const [dataset, setDataset] = useState<DatasetDetail | null>(null);
@@ -149,20 +155,75 @@ export default function Home() {
     setSavedDashboards(await api.listDashboards());
   }, []);
 
+  function resetWorkspace() {
+    setDatasets([]);
+    setDataset(null);
+    setMessages([]);
+    setConversationId(null);
+    setThreadId(makeThreadId());
+    setPreview(null);
+    setConfig(emptyConfig());
+    setDashCharts([]);
+    setSavedDashboards([]);
+    setConversations([]);
+    setPendingDelete(null);
+    setLightbox(null);
+    setView("chat");
+  }
+
+  // Validate a stored token once on load; it may have expired or been revoked.
   useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      if (!getToken()) {
+        setAuthReady(true);
+        return;
+      }
+      try {
+        const session = await api.me();
+        if (!cancelled) setUser(session.user);
+      } catch {
+        clearSession();
+        if (!cancelled) setUser(null);
+      } finally {
+        if (!cancelled) setAuthReady(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // A 401 on any request (expired token, deleted session) returns to sign-in.
+  useEffect(() => {
+    const onUnauthorized = () => setUser(null);
+    window.addEventListener("dp:unauthorized", onUnauthorized);
+    return () => window.removeEventListener("dp:unauthorized", onUnauthorized);
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    setLoading(true);
+    resetWorkspace();
     (async () => {
       try {
         const boot = await api.bootstrap();
+        if (cancelled) return;
         setDatasets(boot.datasets);
         const first = boot.datasets[0]?.id ?? boot.sample_id;
         if (first) await loadDataset(first);
       } catch (e) {
-        notify("err", errMsg(e));
+        if (!cancelled) notify("err", errMsg(e));
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     })();
-  }, [loadDataset, notify]);
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, loadDataset, notify]);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -195,6 +256,23 @@ export default function Home() {
     setConversationId(null);
     setMessages([]);
     setDashCharts([]);
+  }
+
+  function handleAuthenticated(nextUser: AuthUser) {
+    resetWorkspace();
+    setUser(nextUser);
+  }
+
+  async function handleSignOut() {
+    try {
+      await api.logout();
+    } catch {
+      /* the token may already be gone; signing out locally is enough */
+    }
+    clearSession();
+    resetWorkspace();
+    setUser(null);
+    setLoading(true);
   }
 
   async function handleSelectDataset(id: number) {
@@ -396,6 +474,9 @@ export default function Home() {
   const quality = dataset?.profile.quality_score ?? 0;
   const qualityText = quality >= 85 ? "text-success" : quality >= 60 ? "text-warning" : "text-danger";
 
+  if (!authReady) return <AuthLoading />;
+  if (!user) return <AuthView onAuthenticated={handleAuthenticated} />;
+
   return (
     <div className="relative z-[1] min-h-screen text-mist">
       <ToastStack toasts={toasts} onDismiss={dismissToast} />
@@ -474,9 +555,28 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="mt-5 border-t border-lineSoft pt-4 text-[11px] leading-5 text-[#9A9AA8]">
-            <p className="flex items-center gap-1.5"><Layers size={12} /> Local-first analytics</p>
-            <p className="mt-1">API {API_URL.replace(/^https?:\/\//, "")}</p>
+          <div className="mt-5 border-t border-lineSoft pt-4">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-plumSoft text-xs font-bold uppercase text-plum ring-1 ring-plum/15">
+                {user.name.slice(0, 2)}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-semibold text-mist" title={user.name}>{user.name}</p>
+                <p className="truncate text-[11px] text-muted" title={user.email}>{user.email}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleSignOut()}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#9A9AA8] transition hover:bg-panel hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                title="Sign out"
+                aria-label="Sign out"
+              >
+                <LogOut size={14} />
+              </button>
+            </div>
+            <p className="mt-3 flex items-center gap-1.5 text-[11px] leading-5 text-[#9A9AA8]">
+              <Layers size={12} /> Private workspace · {API_URL.replace(/^https?:\/\//, "") || "same origin"}
+            </p>
           </div>
         </aside>
 
@@ -521,6 +621,14 @@ export default function Home() {
                 </select>
                 <button onClick={() => void handleLoadSample()} className="btn-primary" disabled={!!busy}>
                   <Sparkles size={15} /> <span className="hidden sm:inline">Sample</span>
+                </button>
+                <button
+                  onClick={() => void handleSignOut()}
+                  className="btn-secondary"
+                  title={`Signed in as ${user.email}`}
+                >
+                  <LogOut size={15} />
+                  <span className="hidden md:inline">Sign out</span>
                 </button>
               </div>
             </div>
@@ -672,6 +780,24 @@ export default function Home() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function AuthLoading() {
+  return (
+    <div className="relative z-[1] flex min-h-screen items-center justify-center px-6 text-mist">
+      <div className="flex flex-col items-center gap-4 text-center">
+        <span className="flex h-14 w-14 items-center justify-center rounded-[18px] bg-accent-gradient text-white shadow-glow">
+          <Radar size={24} />
+        </span>
+        <div>
+          <p className="text-lg font-bold tracking-tight">Data Pilot</p>
+          <p className="mt-1 flex items-center justify-center gap-2 text-xs text-muted">
+            <Loader2 size={13} className="animate-spin" /> Checking your session…
+          </p>
+        </div>
+      </div>
     </div>
   );
 }

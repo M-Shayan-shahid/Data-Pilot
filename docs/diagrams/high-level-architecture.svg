@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 760" width="1280" height="760" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-labelledby="title desc">
+  <title id="title">Data Pilot - High-Level Architecture</title>
+  <desc id="desc">High-level architecture of Data Pilot: user browser uses Next.js frontend, which calls FastAPI backend. Backend uses LangGraph agents and pandas/matplotlib tools. Groq provides the LLM. Data is stored locally in SQLite.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#7B7468"/>
+    </marker>
+    <marker id="arrowDark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4E4738"/>
+    </marker>
+    <style>
+      .bg { fill:#FBF8F2; }
+      .title { font-size:30px; font-weight:700; fill:#2E2A26; }
+      .sub { font-size:15px; fill:#6F685C; }
+      .box { fill:#FFFFFF; stroke:#D8D1C3; stroke-width:1.5; }
+      .boxSoft { fill:#FBF7EC; stroke:#DDD5C4; stroke-width:1.4; }
+      .boxDark { fill:#4E4738; stroke:#4E4738; stroke-width:1.5; }
+      .boxAccent { fill:#F3F0FA; stroke:#CFC3E3; stroke-width:1.4; }
+      .name { font-size:20px; font-weight:700; fill:#2E2A26; }
+      .nameSm { font-size:16px; font-weight:700; fill:#2E2A26; }
+      .text { font-size:13px; fill:#6F685C; }
+      .textDark { font-size:13px; fill:#E8E1D3; }
+      .small { font-size:12px; fill:#6F685C; }
+      .white { fill:#FBF8F2; }
+      .arrow { stroke:#7B7468; stroke-width:2; fill:none; marker-end:url(#arrow); }
+      .arrowDark { stroke:#4E4738; stroke-width:2; fill:none; marker-end:url(#arrowDark); }
+      .label { font-size:12px; fill:#6F685C; }
+      .pill { fill:#EFEADF; stroke:#D8D1C3; stroke-width:1; }
+      .pillText { font-size:12px; fill:#3F3A34; }
+      .section { font-size:12px; font-weight:700; fill:#7A7468; letter-spacing:0.5px; }
+      .note { fill:#F6F1E8; stroke:#D8D0C0; stroke-width:1; }
+    </style>
+  </defs>
+
+  <rect width="1280" height="760" class="bg"/>
+
+  <!-- Header -->
+  <text x="60" y="52" class="title">Data Pilot - High-Level Architecture</text>
+  <text x="60" y="78" class="sub">Local-first CSV analyst: ask questions, generate charts, and clean data</text>
+
+  <!-- User -->
+  <rect x="490" y="110" width="300" height="64" rx="14" class="boxDark"/>
+  <text x="640" y="140" text-anchor="middle" font-size="20" font-weight="700" class="white">User (Browser)</text>
+  <text x="640" y="160" text-anchor="middle" class="textDark">Uses the web app</text>
+
+  <!-- Arrow: User -> Frontend -->
+  <line x1="640" y1="174" x2="640" y2="225" class="arrow"/>
+  <text x="655" y="205" class="label">User actions</text>
+
+  <!-- Frontend -->
+  <rect x="170" y="225" width="940" height="110" rx="16" class="box"/>
+  <text x="200" y="258" class="name">Frontend - Next.js Web App</text>
+  <text x="200" y="280" class="text">User interface for uploading data, chatting, viewing charts, cleaning data, and checking history</text>
+
+  <rect x="640" y="245" width="90" height="30" rx="15" class="pill"/><text x="685" y="265" text-anchor="middle" class="pillText">Chat</text>
+  <rect x="740" y="245" width="110" height="30" rx="15" class="pill"/><text x="795" y="265" text-anchor="middle" class="pillText">Dashboard</text>
+  <rect x="860" y="245" width="130" height="30" rx="15" class="pill"/><text x="925" y="265" text-anchor="middle" class="pillText">Data Cleaning</text>
+  <rect x="1000" y="245" width="90" height="30" rx="15" class="pill"/><text x="1045" y="265" text-anchor="middle" class="pillText">History</text>
+
+  <!-- Arrow: Frontend -> Backend -->
+  <line x1="640" y1="335" x2="640" y2="390" class="arrow"/>
+  <text x="655" y="368" class="label">API requests (REST)</text>
+
+  <!-- Backend -->
+  <rect x="170" y="390" width="700" height="90" rx="16" class="box"/>
+  <text x="200" y="425" class="name">Backend - FastAPI</text>
+  <text x="200" y="448" class="text">Receives requests, manages datasets, runs chat/cleaning/dashboard logic, and returns responses</text>
+
+  <!-- Arrow: Backend -> AI/Tools -->
+  <line x1="520" y1="480" x2="520" y2="535" class="arrow"/>
+  <text x="534" y="512" class="label">Process request</text>
+
+  <!-- AI + Tools -->
+  <rect x="170" y="535" width="430" height="125" rx="16" class="boxAccent"/>
+  <text x="200" y="568" class="nameSm">AI Agent Layer (LangGraph)</text>
+  <text x="200" y="590" class="text">Supervisor routes the question to the right agent</text>
+  <text x="200" y="610" class="text">Agents: Sales / Profit / Forecast / Overview / Compare / Visual</text>
+  <text x="200" y="632" class="text">Combines results into one answer</text>
+
+  <rect x="630" y="535" width="240" height="125" rx="16" class="boxSoft"/>
+  <text x="655" y="568" class="nameSm">Data Tools</text>
+  <text x="655" y="592" class="text">Pandas analysis</text>
+  <text x="655" y="612" class="text">Matplotlib charts</text>
+  <text x="655" y="632" class="text">Data cleaning engine</text>
+
+  <!-- Groq -->
+  <line x1="870" y1="435" x2="955" y2="435" class="arrow"/>
+  <text x="898" y="425" text-anchor="middle" class="label">LLM calls</text>
+  <rect x="955" y="390" width="155" height="90" rx="16" class="boxDark"/>
+  <text x="1032" y="428" text-anchor="middle" font-size="20" font-weight="700" class="white">Groq LLM</text>
+  <text x="1032" y="450" text-anchor="middle" class="textDark">Generates reasoning</text>
+  <text x="1032" y="466" text-anchor="middle" class="textDark">and answers</text>
+
+  <!-- Arrow: AI <-> Groq (visual connection) -->
+  <path d="M600 560 C780 560 860 520 955 465" class="arrow"/>
+  <text x="790" y="525" class="label">prompt + tool results</text>
+
+  <!-- Storage -->
+  <line x1="520" y1="660" x2="520" y2="700" class="arrow"/>
+  <text x="534" y="685" class="label">Save / load data</text>
+
+  <rect x="170" y="700" width="940" height="38" rx="10" class="note"/>
+  <text x="190" y="724" class="small"><tspan style="font-weight:700;fill:#2E2A26">Local Storage (SQLite + files):</tspan> datasets/versions, conversations, dashboards, and chart images are stored on the local machine.</text>
+
+  <!-- Simple flow note -->
+  <rect x="955" y="535" width="155" height="125" rx="16" class="box"/>
+  <text x="1032" y="562" text-anchor="middle" class="nameSm">Simple Flow</text>
+  <text x="975" y="588" class="small">1. Upload CSV</text>
+  <text x="975" y="608" class="small">2. Ask question</text>
+  <text x="975" y="628" class="small">3. Agent analyzes data</text>
+  <text x="975" y="648" class="small">4. Show answer + chart</text>
+</svg>

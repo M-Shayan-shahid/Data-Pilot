@@ -20,7 +20,8 @@ service and **LangGraph** agents.
 - **Dashboard** — auto-generated charts, zoomable lightbox, downloadable PNGs, saved snapshots.
 - **Data cleaning** — quality score, missing-value fixes, type conversions, outlier handling,
   preview before applying, and safe version history.
-- **History** — reopen datasets and conversations saved locally.
+- **History** — reopen datasets and conversations saved to your account.
+- **Accounts** — email/password sign-up, 30-day sessions, and strict per-user data isolation.
 - **Polish** — toasts, skeletons, empty states, animated quality gauge, responsive sidebar + mobile nav.
 
 ## Quick start (Windows PowerShell)
@@ -44,7 +45,8 @@ cd ..
 .\run.ps1
 ```
 
-Then open **<http://localhost:3000>**. API docs: **<http://127.0.0.1:8000/docs>**.
+Then open **<http://localhost:3000>**, create an account, and start uploading. Each account sees
+only its own datasets, conversations and dashboards. API docs: **<http://127.0.0.1:8000/docs>**.
 
 On macOS/Linux, create the venv with `python3 -m venv venv && source venv/bin/activate`, then run
 the API and the web app in two terminals:
@@ -54,7 +56,8 @@ the API and the web app in two terminals:
 cd web && npm run dev
 ```
 
-`sales.csv` is loaded automatically on first run.
+`sales.csv` is loaded automatically for a brand-new account. Uploading your own CSV removes
+the sample dataset and its record, so the workspace starts from your data.
 
 ## Deploy it for free
 
@@ -85,7 +88,8 @@ docker run --rm -p 8080:8000 --env-file .env data-pilot
 
 ```
 web/                Next.js UI (primary interface)
-api/                FastAPI app + shared core helpers
+api/                FastAPI app + shared core helpers + auth dependency
+auth.py             Account creation, PBKDF2 password hashing, bearer sessions
 graph.py            LangGraph workflow + memory
 agents.py           LLM setup, sub-agents, supervisor, guardrails
 tools.py            Sales tools (revenue, profit, forecast, charts)
@@ -98,7 +102,8 @@ PROJECT.md          Full handbook
 ```
 
 The legacy Streamlit UI (`app.py`) is deprecated. To run it, install
-`requirements-legacy.txt` and use `streamlit run app.py`.
+`requirements-legacy.txt` and use `streamlit run app.py`. It keeps its data in a dedicated
+local account, separate from browser sign-ins.
 
 ## Tests
 
